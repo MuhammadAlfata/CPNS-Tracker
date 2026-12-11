@@ -158,7 +158,7 @@ export async function createSessionForUser(userId: string): Promise<string> {
   cookieStore.set(SESSION_COOKIE_NAME, rawToken, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production" && process.env.FORCE_HTTPS === "true",
+    secure: process.env.VERCEL === "1" || process.env.FORCE_HTTPS === "true",
     path: "/",
     expires: expiresAt,
   });
