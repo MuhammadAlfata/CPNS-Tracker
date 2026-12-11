@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   Check,
   Flag,
@@ -38,7 +39,8 @@ import {
 } from "@/types/domain";
 import { formatDateShort, formatSeconds, uid } from "@/lib/utils";
 
-export default function SmartPracticeTimerPage() {
+function SmartPracticeTimerContent() {
+  const searchParams = useSearchParams();
   const {
     db,
     activeTimer,
@@ -109,30 +111,39 @@ export default function SmartPracticeTimerPage() {
     [db.topics, section]
   );
 
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const sp = new URLSearchParams(window.location.search);
-      const evalId = sp.get("evaluate");
-      if (evalId) {
-        setEvaluatingSessionId(evalId);
-      }
-      const preTopic = sp.get("topic");
-      if (preTopic) {
-        const found = db.topics.find((t) => t.id === preTopic);
-        if (found) {
-          setSection(found.section);
-          setTopicId(found.id);
-          setQuestionTimeSec(found.targetTimeSec);
-        }
-      }
-    }
-  }, [db.topics]);
+  const preTopicParam = searchParams.get("topic");
+  const evalParam = searchParams.get("evaluate");
+  const appliedPreTopicRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!topicId || !sectionTopics.some((t) => t.id === topicId)) {
-      setTopicId(sectionTopics[0]?.id ?? "");
+    if (evalParam) {
+      setEvaluatingSessionId(evalParam);
     }
-  }, [sectionTopics, topicId]);
+  }, [evalParam]);
+
+  useEffect(() => {
+    if (preTopicParam) {
+      if (appliedPreTopicRef.current === preTopicParam) return;
+      const found = db.topics.find((t) => t.id === preTopicParam);
+      if (found) {
+        appliedPreTopicRef.current = preTopicParam;
+        setMode("QUESTION_TIMER");
+        setSection(found.section);
+        setTopicId(found.id);
+        setQuestionTimeSec(found.targetTimeSec);
+        setDifficulty(found.targetDifficulty);
+      }
+      return;
+    }
+
+    appliedPreTopicRef.current = null;
+    setTopicId((prev) => {
+      if (prev && db.topics.some((t) => !t.archived && t.id === prev && t.section === section)) {
+        return prev;
+      }
+      return db.topics.find((t) => !t.archived && t.section === section)?.id ?? "";
+    });
+  }, [preTopicParam, db.topics, section]);
 
   // Auto-open evaluation when timer transitions to AWAITING_EVALUATION
   useEffect(() => {
@@ -1016,7 +1027,15 @@ export default function SmartPracticeTimerPage() {
                 <select
                   id="t-section"
                   value={section}
-                  onChange={(e) => setSection(e.target.value as SectionCode)}
+                  onChange={(e) => {
+                    const nextSec = e.target.value as SectionCode;
+                    setSection(nextSec);
+                    const firstInSection = db.topics.find(
+                      (t) => !t.archived && t.section === nextSec
+                    );
+                    setTopicId(firstInSection?.id ?? "");
+                    if (firstInSection) setQuestionTimeSec(firstInSection.targetTimeSec);
+                  }}
                   className="input-control"
                 >
                   <option value="TWK">TWK</option>
@@ -1358,5 +1377,13 @@ export default function SmartPracticeTimerPage() {
         </section>
       ) : null}
     </div>
+  );
+}
+
+export default function SmartPracticeTimerPage() {
+  return (
+    <Suspense fallback={null}>
+      <SmartPracticeTimerContent />
+    </Suspense>
   );
 }

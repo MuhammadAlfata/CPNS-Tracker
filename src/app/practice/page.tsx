@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useApp } from "@/components/providers/AppProvider";
 import {
@@ -24,7 +25,8 @@ import { manualPracticeSchema } from "@/lib/validation";
 import { computeSessionAccuracy } from "@/lib/analytics/engine";
 import { formatDateShort, formatSeconds, uid } from "@/lib/utils";
 
-export default function PracticeLogPage() {
+function PracticeLogContent() {
+  const searchParams = useSearchParams();
   const { db, savePracticeSession, deletePracticeSession } = useApp();
 
   const [sectionFilter, setSectionFilter] = useState<"ALL" | SectionCode>("ALL");
@@ -61,28 +63,32 @@ export default function PracticeLogPage() {
     [db.topics, section]
   );
 
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const sp = new URLSearchParams(window.location.search);
-      if (sp.get("new") === "1") {
-        const preTopic = sp.get("topic");
-        if (preTopic) {
-          const found = db.topics.find((t) => t.id === preTopic);
-          if (found) {
-            setSection(found.section);
-            setTopicId(found.id);
-          }
-        }
-        setModalOpen(true);
-      }
-    }
-  }, [db.topics]);
+  const newParam = searchParams.get("new");
+  const preTopicParam = searchParams.get("topic");
+  const appliedPreTopicRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!topicId || !sectionTopics.some((t) => t.id === topicId)) {
-      setTopicId(sectionTopics[0]?.id ?? "");
+    if (newParam === "1") {
+      if (preTopicParam && appliedPreTopicRef.current !== preTopicParam) {
+        const found = db.topics.find((t) => t.id === preTopicParam);
+        if (found) {
+          appliedPreTopicRef.current = preTopicParam;
+          setSection(found.section);
+          setTopicId(found.id);
+        }
+      }
+      setModalOpen(true);
+      return;
     }
-  }, [sectionTopics, topicId]);
+
+    appliedPreTopicRef.current = null;
+    setTopicId((prev) => {
+      if (prev && db.topics.some((t) => !t.archived && t.id === prev && t.section === section)) {
+        return prev;
+      }
+      return db.topics.find((t) => !t.archived && t.section === section)?.id ?? "";
+    });
+  }, [newParam, preTopicParam, db.topics, section]);
 
   const topicMap = useMemo(() => new Map(db.topics.map((t) => [t.id, t])), [db.topics]);
 
@@ -794,5 +800,13 @@ export default function PracticeLogPage() {
         }}
       />
     </div>
+  );
+}
+
+export default function PracticeLogPage() {
+  return (
+    <Suspense fallback={null}>
+      <PracticeLogContent />
+    </Suspense>
   );
 }
