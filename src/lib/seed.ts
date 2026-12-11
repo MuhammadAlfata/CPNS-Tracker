@@ -40,7 +40,7 @@ function makeTopic(
   category: string,
   name: string,
   subtopics: string[] = [],
-  targetTimeSec = 55
+  targetTimeSec = 60
 ): Topic {
   const now = new Date().toISOString();
   return {

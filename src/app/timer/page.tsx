@@ -56,6 +56,7 @@ function SmartPracticeTimerContent() {
     discardActiveTimer,
     clearCompletedTimerBanner,
     savePracticeSession,
+    updateSettings,
     pushToast,
   } = useApp();
 
@@ -115,6 +116,12 @@ function SmartPracticeTimerContent() {
   const evalParam = searchParams.get("evaluate");
   const appliedPreTopicRef = useRef<string | null>(null);
 
+  const defaultQuestionTimeSec = db.settings.timerPreferences.defaultQuestionTimeSec;
+
+  useEffect(() => {
+    setQuestionTimeSec(defaultQuestionTimeSec);
+  }, [defaultQuestionTimeSec]);
+
   useEffect(() => {
     if (evalParam) {
       setEvaluatingSessionId(evalParam);
@@ -130,7 +137,7 @@ function SmartPracticeTimerContent() {
         setMode("QUESTION_TIMER");
         setSection(found.section);
         setTopicId(found.id);
-        setQuestionTimeSec(found.targetTimeSec);
+        setQuestionTimeSec(defaultQuestionTimeSec);
         setDifficulty(found.targetDifficulty);
       }
       return;
@@ -143,7 +150,7 @@ function SmartPracticeTimerContent() {
       }
       return db.topics.find((t) => !t.archived && t.section === section)?.id ?? "";
     });
-  }, [preTopicParam, db.topics, section]);
+  }, [preTopicParam, db.topics, section, defaultQuestionTimeSec]);
 
   // Auto-open evaluation when timer transitions to AWAITING_EVALUATION
   useEffect(() => {
@@ -1034,7 +1041,6 @@ function SmartPracticeTimerContent() {
                       (t) => !t.archived && t.section === nextSec
                     );
                     setTopicId(firstInSection?.id ?? "");
-                    if (firstInSection) setQuestionTimeSec(firstInSection.targetTimeSec);
                   }}
                   className="input-control"
                 >
@@ -1052,8 +1058,6 @@ function SmartPracticeTimerContent() {
                   value={topicId}
                   onChange={(e) => {
                     setTopicId(e.target.value);
-                    const found = sectionTopics.find((t) => t.id === e.target.value);
-                    if (found) setQuestionTimeSec(found.targetTimeSec);
                   }}
                   className="input-control"
                 >
@@ -1118,6 +1122,33 @@ function SmartPracticeTimerContent() {
                   onChange={(e) => setQuestionTimeSec(Number(e.target.value))}
                   className="input-control numeric-value"
                 />
+                <div className="mt-1.5 flex items-center justify-between gap-2 text-xs">
+                  <span style={{ color: "var(--text-muted)" }}>
+                    Default: {defaultQuestionTimeSec}d
+                  </span>
+                  {questionTimeSec >= 5 && questionTimeSec !== defaultQuestionTimeSec ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateSettings((prev) => ({
+                          ...prev,
+                          timerPreferences: {
+                            ...prev.timerPreferences,
+                            defaultQuestionTimeSec: questionTimeSec,
+                            warningThresholdSec: Math.min(
+                              prev.timerPreferences.warningThresholdSec,
+                              Math.max(0, questionTimeSec - 1)
+                            ),
+                          },
+                        }))
+                      }
+                      className="font-medium underline"
+                      style={{ color: "var(--link)" }}
+                    >
+                      Jadikan default
+                    </button>
+                  ) : null}
+                </div>
               </div>
               <div>
                 <label htmlFor="t-warn" className="block text-xs font-medium mb-1.5">

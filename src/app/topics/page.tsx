@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Plus, RotateCcw, Search, Timer, Trash2 } from "lucide-react";
 import { useApp } from "@/components/providers/AppProvider";
@@ -40,9 +40,15 @@ export default function LearningTopicsPage() {
   const [newCategory, setNewCategory] = useState("");
   const [newName, setNewName] = useState("");
   const [newSubtopics, setNewSubtopics] = useState("");
-  const [newTargetTime, setNewTargetTime] = useState(55);
+  const [newTargetTime, setNewTargetTime] = useState(
+    db.settings.timerPreferences.defaultQuestionTimeSec
+  );
   const [newTargetDiff, setNewTargetDiff] = useState<DifficultyLevel>("MEDIUM");
   const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setNewTargetTime(db.settings.timerPreferences.defaultQuestionTimeSec);
+  }, [db.settings.timerPreferences.defaultQuestionTimeSec]);
 
   const activeTopics = useMemo(() => db.topics.filter((t) => !t.archived), [db.topics]);
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Download, LogOut, RotateCcw } from "lucide-react";
 import { useApp } from "@/components/providers/AppProvider";
@@ -21,6 +21,15 @@ export default function SettingsPage() {
   );
   const [warnSec, setWarnSec] = useState(db.settings.timerPreferences.warningThresholdSec);
   const [confirmReset, setConfirmReset] = useState(false);
+
+  useEffect(() => {
+    setExamDate(db.settings.examDate ?? "");
+    setTwkTarget(db.settings.targets.twk);
+    setTiuTarget(db.settings.targets.tiu);
+    setTkpTarget(db.settings.targets.tkp);
+    setDefaultQTime(db.settings.timerPreferences.defaultQuestionTimeSec);
+    setWarnSec(db.settings.timerPreferences.warningThresholdSec);
+  }, [db.settings]);
 
   const totalTarget = twkTarget + tiuTarget + tkpTarget;
 
