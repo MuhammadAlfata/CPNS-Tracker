@@ -1,0 +1,258 @@
+@import "tailwindcss";
+
+:root {
+  --color-lime-spark: #bfff5a;
+  --color-cobalt-signal: #1a67fd;
+  --color-forest-depth: #0b3d28;
+  --color-paper-white: #fcfcfd;
+  --color-midnight-ink: #1d2130;
+  --color-carbon: #151720;
+  --color-obsidian: #0a0d16;
+  --color-mist-gray: #ebeef7;
+  --color-slate-edge: #d5d9e8;
+  --color-silver-wash: #d6d6d7;
+  --color-pewter: #6b6d72;
+  --color-graphite: #474950;
+  --color-mint-tint: #d8fbed;
+
+  --font-ibm-plex-sans: var(--font-plex-sans), "IBM Plex Sans", system-ui, sans-serif;
+  --font-ibm-plex-mono: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, monospace;
+
+  --radius-card: 24px;
+  --radius-control: 14px;
+  --radius-button: 56px;
+  --radius-nav: 44px;
+  --radius-pill: 9999px;
+  --radius-image: 8px;
+
+  --surface-canvas: #fcfcfd;
+  --surface-card: #fcfcfd;
+  --surface-raised: #ffffff;
+  --surface-nested: #f5f7fc;
+  --text-primary: #1d2130;
+  --text-secondary: #474950;
+  --text-muted: #6b6d72;
+  --border-subtle: #d5d9e8;
+  --border-control: #818795;
+  --divider: #ebeef7;
+
+  --action-primary: #bfff5a;
+  --action-primary-hover: #b2f549;
+  --action-primary-text: #0a0d16;
+  --tab-active-bg: #151720;
+  --tab-active-text: #fcfcfd;
+
+  --link: #1d4ed8;
+  --focus-ring: #1d4ed8;
+  --grid-line: rgb(235 238 247 / 0.65);
+
+  --status-positive: #166534;
+  --status-caution: #92400e;
+  --status-negative: #b91c1c;
+  --status-info: #1d4ed8;
+  --status-unknown: #474950;
+
+  --tint-positive: #dcfce7;
+  --tint-caution: #fef3c7;
+  --tint-negative: #fee2e2;
+  --tint-info: #dbeafe;
+  --tint-unknown: #ebeef7;
+
+  --shadow-card: 0 1px 1px -1px rgb(29 33 48 / 0.03),
+    0 3px 3px -2px rgb(29 33 48 / 0.05),
+    0 5px 5px -3px rgb(29 33 48 / 0.03);
+  --shadow-action: inset 0 1px 0 rgb(255 255 255 / 0.72),
+    inset 0 -2px 0 rgb(29 33 48 / 0.12),
+    0 4px 4px -2px rgb(29 33 48 / 0.04);
+  --shadow-raised: 0 3px 3px -1px rgb(29 33 48 / 0.04),
+    0 6px 6px -3px rgb(29 33 48 / 0.04),
+    0 12px 12px -6px rgb(29 33 48 / 0.04),
+    0 24px 24px -12px rgb(29 33 48 / 0.04);
+
+  --gradient-underline: linear-gradient(90deg, #46d8ff, #19f79a, #e5ed38, #ff9dec);
+}
+
+.dark,
+[data-theme="dark"] {
+  --surface-canvas: #0a0d16;
+  --surface-card: #151720;
+  --surface-raised: #1d2130;
+  --surface-nested: #1c202e;
+  --text-primary: #fcfcfd;
+  --text-secondary: #b9bfce;
+  --text-muted: #a3aab9;
+  --border-subtle: #414858;
+  --border-control: #737b90;
+  --divider: #303544;
+
+  --tab-active-bg: #fcfcfd;
+  --tab-active-text: #0a0d16;
+
+  --link: #93b8ff;
+  --focus-ring: #93b8ff;
+  --grid-line: rgb(65 72 88 / 0.25);
+
+  --status-positive: #86efac;
+  --status-caution: #fcd34d;
+  --status-negative: #fca5a5;
+  --status-info: #93c5fd;
+  --status-unknown: #d6d6d7;
+
+  --tint-positive: #153527;
+  --tint-caution: #382b14;
+  --tint-negative: #3b2024;
+  --tint-info: #1b2c4b;
+  --tint-unknown: #262b37;
+
+  --shadow-card: 0 3px 12px rgb(0 0 0 / 0.18);
+  --shadow-raised: 0 12px 32px rgb(0 0 0 / 0.32);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-ibm-plex-sans);
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    overflow-x: hidden;
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+}
+
+.blueprint-canvas {
+  background-color: var(--surface-canvas);
+  background-image: linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.instrument-card {
+  background-color: var(--surface-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.nested-surface {
+  background-color: var(--surface-nested);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-control);
+}
+
+.btn-primary {
+  background-color: var(--action-primary);
+  color: var(--action-primary-text);
+  border-radius: var(--radius-button);
+  box-shadow: var(--shadow-action);
+  font-weight: 500;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--action-primary-hover);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+}
+
+.btn-secondary {
+  background-color: var(--surface-raised);
+  color: var(--text-primary);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-button);
+  font-weight: 500;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background-color: var(--surface-nested);
+}
+
+.btn-secondary:disabled {
+  opacity: 0.5;
+}
+
+.eyebrow {
+  font-family: var(--font-ibm-plex-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.timer-digits,
+.numeric-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-digits {
+  font-family: var(--font-ibm-plex-mono);
+}
+
+.input-control {
+  background-color: var(--surface-raised);
+  color: var(--text-primary);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-control);
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 14px;
+  width: 100%;
+}
+
+.input-control::placeholder {
+  color: var(--text-muted);
+}
+
+.input-control:focus {
+  border-color: var(--focus-ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
