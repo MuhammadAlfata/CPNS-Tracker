@@ -16,7 +16,7 @@ import { useApp } from "@/components/providers/AppProvider";
 import { ConfirmDialog, EmptyState, Modal } from "@/components/ui/Primitives";
 import { tryoutInputSchema } from "@/lib/validation";
 import type { TryoutSession } from "@/types/domain";
-import { formatDateShort, uid } from "@/lib/utils";
+import { formatDateShort, toLocalDateInput, uid } from "@/lib/utils";
 
 export default function TryoutTrackerPage() {
   const {
@@ -34,13 +34,14 @@ export default function TryoutTrackerPage() {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Form fields
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => toLocalDateInput());
   const [name, setName] = useState("");
   const [platform, setPlatform] = useState("");
   const [twkScore, setTwkScore] = useState("90");
   const [tiuScore, setTiuScore] = useState("110");
   const [tkpScore, setTkpScore] = useState("180");
-  const [durationMinutes, setDurationMinutes] = useState("100");
+  const [durationHours, setDurationHours] = useState("1");
+  const [durationMins, setDurationMins] = useState("40");
   const [unansweredCount, setUnansweredCount] = useState("0");
   const [condition, setCondition] = useState<TryoutSession["condition"]>("TIMED_FULL");
   const [notes, setNotes] = useState("");
@@ -72,13 +73,14 @@ export default function TryoutTrackerPage() {
 
   const openNew = () => {
     setEditingId(null);
-    setDate(new Date().toISOString().slice(0, 10));
+    setDate(toLocalDateInput());
     setName("");
     setPlatform("");
     setTwkScore("");
     setTiuScore("");
     setTkpScore("");
-    setDurationMinutes(String(activeProfile.durationMinutes));
+    setDurationHours(String(Math.floor(activeProfile.durationMinutes / 60)));
+    setDurationMins(String(activeProfile.durationMinutes % 60));
     setUnansweredCount("0");
     setCondition("TIMED_FULL");
     setNotes("");
@@ -88,13 +90,19 @@ export default function TryoutTrackerPage() {
 
   const openEdit = (t: TryoutSession) => {
     setEditingId(t.id);
-    setDate(t.date.slice(0, 10));
+    setDate(toLocalDateInput(t.date));
     setName(t.name);
     setPlatform(t.platform);
     setTwkScore(String(t.twkScore));
     setTiuScore(String(t.tiuScore));
     setTkpScore(String(t.tkpScore));
-    setDurationMinutes(t.durationMinutes !== null ? String(t.durationMinutes) : "");
+    if (t.durationMinutes !== null) {
+      setDurationHours(String(Math.floor(t.durationMinutes / 60)));
+      setDurationMins(String(t.durationMinutes % 60));
+    } else {
+      setDurationHours("");
+      setDurationMins("");
+    }
     setUnansweredCount(String(t.unansweredCount));
     setCondition(t.condition);
     setNotes(t.notes);
@@ -104,6 +112,11 @@ export default function TryoutTrackerPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const hasDuration = durationHours.trim() !== "" || durationMins.trim() !== "";
+    const computedDurationMinutes = hasDuration
+      ? Number(durationHours || 0) * 60 + Number(durationMins || 0)
+      : null;
+
     const parsed = tryoutInputSchema.safeParse({
       date,
       name: name.trim(),
@@ -113,7 +126,7 @@ export default function TryoutTrackerPage() {
       tiuScore: Number(tiuScore),
       tkpScore: Number(tkpScore),
       totalQuestions: activeProfile.totalQuestions,
-      durationMinutes: durationMinutes.trim() ? Number(durationMinutes) : null,
+      durationMinutes: computedDurationMinutes,
       unansweredCount: Number(unansweredCount || 0),
       condition,
       notes: notes.trim(),
@@ -332,6 +345,13 @@ export default function TryoutTrackerPage() {
                         <p className="font-medium">{t.name}</p>
                         <p className="text-xs" style={{ color: "var(--text-muted)" }}>
                           {t.platform || "Platform tidak diisi"} | {t.condition}
+                          {t.durationMinutes !== null
+                            ? ` | ${
+                                Math.floor(t.durationMinutes / 60) > 0
+                                  ? `${Math.floor(t.durationMinutes / 60)}j ${t.durationMinutes % 60}m`
+                                  : `${t.durationMinutes}m`
+                              }`
+                            : ""}
                         </p>
                       </td>
                       <td className="py-3.5 px-3 text-right numeric-value">{t.twkScore}</td>
@@ -531,19 +551,41 @@ export default function TryoutTrackerPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label htmlFor="to-dur" className="block text-xs font-medium mb-1.5">
-                Durasi pengerjaan (menit)
+              <label htmlFor="to-dur-hr" className="block text-xs font-medium mb-1.5">
+                Durasi (jam)
               </label>
               <input
-                id="to-dur"
+                id="to-dur-hr"
                 type="number"
-                min={1}
-                value={durationMinutes}
-                onChange={(e) => setDurationMinutes(e.target.value)}
+                min={0}
+                max={10}
+                value={durationHours}
+                onChange={(e) => setDurationHours(e.target.value)}
+                placeholder="0"
                 className="input-control numeric-value"
               />
+            </div>
+            <div>
+              <label htmlFor="to-dur-min" className="block text-xs font-medium mb-1.5">
+                Durasi (menit)
+              </label>
+              <input
+                id="to-dur-min"
+                type="number"
+                min={0}
+                max={59}
+                value={durationMins}
+                onChange={(e) => setDurationMins(e.target.value)}
+                placeholder="0-59"
+                className="input-control numeric-value"
+              />
+              {durationHours.trim() !== "" || durationMins.trim() !== "" ? (
+                <p className="mt-1 text-xs numeric-value" style={{ color: "var(--text-muted)" }}>
+                  Total: {Number(durationHours || 0) * 60 + Number(durationMins || 0)} menit
+                </p>
+              ) : null}
             </div>
             <div>
               <label htmlFor="to-unans" className="block text-xs font-medium mb-1.5">

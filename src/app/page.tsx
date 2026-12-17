@@ -20,7 +20,7 @@ import {
   SectionTag,
 } from "@/components/ui/Primitives";
 import { computeSessionAccuracy } from "@/lib/analytics/engine";
-import { formatDateShort, formatSeconds } from "@/lib/utils";
+import { formatDateShort, formatSeconds, toLocalDateInput } from "@/lib/utils";
 import type { SectionCode } from "@/types/domain";
 
 export default function DashboardPage() {
@@ -72,7 +72,7 @@ export default function DashboardPage() {
     };
   }, [db.practiceSessions]);
 
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = toLocalDateInput();
   const todayTasks = useMemo(
     () => db.studyTasks.filter((t) => t.date === todayIso),
     [db.studyTasks, todayIso]

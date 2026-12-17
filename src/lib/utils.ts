@@ -50,3 +50,21 @@ export function isSafeHttpUrl(value: string): boolean {
     return false;
   }
 }
+
+export function toLocalDateInput(input?: Date | string): string {
+  const d = input ? new Date(input) : new Date();
+  if (Number.isNaN(d.getTime())) return toLocalDateInput(new Date());
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export function toLocalDateTimeInput(input?: Date | string): string {
+  const d = input ? new Date(input) : new Date();
+  if (Number.isNaN(d.getTime())) return toLocalDateTimeInput(new Date());
+  const datePart = toLocalDateInput(d);
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  return `${datePart}T${hh}:${mm}`;
+}

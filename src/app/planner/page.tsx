@@ -5,7 +5,7 @@ import { Calendar, CheckCircle2, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useApp } from "@/components/providers/AppProvider";
 import { ConfirmDialog, EmptyState, Modal, SectionTag } from "@/components/ui/Primitives";
 import type { SectionCode, StudyTask } from "@/types/domain";
-import { formatDateShort, uid } from "@/lib/utils";
+import { formatDateShort, toLocalDateInput, uid } from "@/lib/utils";
 
 export default function StudyPlannerPage() {
   const { db, recommendations, saveStudyTask, deleteStudyTask } = useApp();
@@ -13,7 +13,7 @@ export default function StudyPlannerPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = toLocalDateInput();
   const [date, setDate] = useState(todayIso);
   const [section, setSection] = useState<SectionCode>("TIU");
   const [topicId, setTopicId] = useState<string>("");
@@ -92,7 +92,10 @@ export default function StudyPlannerPage() {
           ) : null}
           <button
             type="button"
-            onClick={() => setModalOpen(true)}
+            onClick={() => {
+              setDate(toLocalDateInput());
+              setModalOpen(true);
+            }}
             className="btn-primary inline-flex items-center gap-2 px-5 min-h-[44px] text-sm"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />

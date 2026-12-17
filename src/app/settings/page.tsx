@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Download, LogOut, RotateCcw } from "lucide-react";
 import { useApp } from "@/components/providers/AppProvider";
 import { ConfirmDialog, PillTabs } from "@/components/ui/Primitives";
-import { downloadTextFile } from "@/lib/utils";
+import { downloadTextFile, toLocalDateInput } from "@/lib/utils";
 import type { UserSettings } from "@/types/domain";
 
 export default function SettingsPage() {
@@ -54,7 +54,7 @@ export default function SettingsPage() {
 
   const exportJson = () => {
     downloadTextFile(
-      `skd-lab-backup-${new Date().toISOString().slice(0, 10)}.json`,
+      `skd-lab-backup-${toLocalDateInput()}.json`,
       JSON.stringify(db, null, 2),
       "application/json"
     );
@@ -97,7 +97,7 @@ export default function SettingsPage() {
       ].join(",")
     );
     downloadTextFile(
-      `skd-lab-practice-${new Date().toISOString().slice(0, 10)}.csv`,
+      `skd-lab-practice-${toLocalDateInput()}.csv`,
       [header, ...rows].join("\n"),
       "text/csv;charset=utf-8;"
     );

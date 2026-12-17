@@ -24,7 +24,7 @@ import {
 } from "@/types/domain";
 import { manualPracticeSchema } from "@/lib/validation";
 import { computeSessionAccuracy } from "@/lib/analytics/engine";
-import { formatDateShort, formatSeconds, isSafeHttpUrl, uid } from "@/lib/utils";
+import { formatDateShort, formatSeconds, isSafeHttpUrl, toLocalDateTimeInput, uid } from "@/lib/utils";
 
 function PracticeLogContent() {
   const searchParams = useSearchParams();
@@ -37,7 +37,7 @@ function PracticeLogContent() {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Form state
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 16));
+  const [date, setDate] = useState(() => toLocalDateTimeInput());
   const [section, setSection] = useState<SectionCode>("TIU");
   const [topicId, setTopicId] = useState("");
   const [totalQuestions, setTotalQuestions] = useState<string>("10");
@@ -78,6 +78,7 @@ function PracticeLogContent() {
           setTopicId(found.id);
         }
       }
+      setDate(toLocalDateTimeInput());
       setModalOpen(true);
       return;
     }
@@ -141,7 +142,7 @@ function PracticeLogContent() {
 
   const openNewForm = () => {
     setEditingId(null);
-    setDate(new Date().toISOString().slice(0, 16));
+    setDate(toLocalDateTimeInput());
     setTotalQuestions("10");
     setCorrectAnswers("8");
     setSkippedQuestions("0");
@@ -165,7 +166,7 @@ function PracticeLogContent() {
   const openEditForm = (s: PracticeSession) => {
     setEditingId(s.id);
     setEntryMode("DETAILED");
-    setDate(s.date.slice(0, 16));
+    setDate(toLocalDateTimeInput(s.date));
     setSection(s.section);
     setTopicId(s.topicId);
     setTotalQuestions(String(s.totalQuestions));

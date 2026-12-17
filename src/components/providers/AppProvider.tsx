@@ -32,7 +32,7 @@ import {
   resumeTimer,
   type ActiveTimerState,
 } from "@/lib/timer/engine";
-import { uid } from "@/lib/utils";
+import { toLocalDateInput, uid } from "@/lib/utils";
 
 const LOCAL_DB_PREFIX = "skd-lab-db-cache-v1-";
 const LOCAL_TIMER_PREFIX = "skd-lab-active-timer-v1-";
@@ -719,7 +719,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         id: uid("rev"),
         topicId,
         intervalDays: days,
-        dueDate: new Date(base + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+        dueDate: toLocalDateInput(new Date(base + days * 24 * 60 * 60 * 1000)),
         status: "PENDING",
         completedSessionId: null,
         createdAt: now,

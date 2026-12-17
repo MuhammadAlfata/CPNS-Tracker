@@ -25,7 +25,7 @@ import {
   type QuestionFamiliarity,
   type SectionCode,
 } from "@/types/domain";
-import { formatDateShort } from "@/lib/utils";
+import { formatDateShort, toLocalDateInput } from "@/lib/utils";
 
 export default function AnalyticsPage() {
   const { db, topicAnalyticsList, resolvedTheme } = useApp();
@@ -143,16 +143,16 @@ export default function AnalyticsPage() {
   const activityDays = useMemo(() => {
     const map = new Map<string, number>();
     for (const s of db.practiceSessions) {
-      const day = s.date.slice(0, 10);
+      const day = toLocalDateInput(s.date);
       map.set(day, (map.get(day) ?? 0) + s.totalQuestions);
     }
     for (const p of db.pomodoroLogs) {
-      const day = p.date.slice(0, 10);
+      const day = toLocalDateInput(p.date);
       map.set(day, (map.get(day) ?? 0) + p.focusMinutes);
     }
     return Array.from({ length: 28 }, (_, i) => {
       const d = new Date(Date.now() - (27 - i) * 24 * 60 * 60 * 1000);
-      const iso = d.toISOString().slice(0, 10);
+      const iso = toLocalDateInput(d);
       return { iso, value: map.get(iso) ?? 0 };
     });
   }, [db.practiceSessions, db.pomodoroLogs]);

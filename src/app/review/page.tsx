@@ -6,13 +6,13 @@ import { CheckCircle2, Plus, Timer } from "lucide-react";
 import { useApp } from "@/components/providers/AppProvider";
 import { EmptyState, SectionTag } from "@/components/ui/Primitives";
 import { computeSessionAccuracy } from "@/lib/analytics/engine";
-import { formatDateShort } from "@/lib/utils";
+import { formatDateShort, toLocalDateInput } from "@/lib/utils";
 
 export default function ReviewCenterPage() {
   const { db, scheduleReviewsForTopic, completeReviewItem } = useApp();
   const [selectedTopicId, setSelectedTopicId] = useState(db.topics[0]?.id ?? "");
 
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = toLocalDateInput();
   const topicMap = useMemo(() => new Map(db.topics.map((t) => [t.id, t])), [db.topics]);
 
   const pending = useMemo(
