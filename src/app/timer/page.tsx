@@ -19,6 +19,7 @@ import {
   PillTabs,
   SectionTag,
 } from "@/components/ui/Primitives";
+import { QuestionSetIdInput, type QuestionSetSuggestion } from "@/components/ui/QuestionSetIdInput";
 import {
   createQuestionTimerState,
   formatMsAsClock,
@@ -212,6 +213,24 @@ function SmartPracticeTimerContent() {
   );
 
   const topicMap = useMemo(() => new Map(db.topics.map((t) => [t.id, t])), [db.topics]);
+
+  const topicQuestionSetSuggestions = useMemo<QuestionSetSuggestion[]>(() => {
+    if (!topicId) return [];
+    const map = new Map<string, { value: string; count: number }>();
+    for (const s of db.practiceSessions) {
+      if (s.topicId !== topicId) continue;
+      const trimmed = s.questionSetId.trim();
+      if (!trimmed) continue;
+      const key = trimmed.toLowerCase();
+      const existing = map.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        map.set(key, { value: trimmed, count: 1 });
+      }
+    }
+    return Array.from(map.values());
+  }, [db.practiceSessions, topicId]);
 
   const handleStart = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1200,15 +1219,14 @@ function SmartPracticeTimerContent() {
               </div>
               <div>
                 <label htmlFor="t-set" className="block text-xs font-medium mb-1.5">
-                  ID paket / Sumber
+                  ID paket soal
                 </label>
-                <input
+                <QuestionSetIdInput
                   id="t-set"
-                  type="text"
                   value={questionSetId}
-                  onChange={(e) => setQuestionSetId(e.target.value)}
+                  onChange={setQuestionSetId}
+                  suggestions={topicQuestionSetSuggestions}
                   placeholder="Contoh: Paket-03"
-                  className="input-control"
                 />
               </div>
             </div>

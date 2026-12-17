@@ -39,3 +39,14 @@ export function downloadTextFile(filename: string, content: string, mimeType: st
   a.remove();
   URL.revokeObjectURL(url);
 }
+
+export function isSafeHttpUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (!/^https?:\/\//i.test(trimmed)) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}

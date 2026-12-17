@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/Primitives";
 import type { DifficultyLevel, LearningStatus, SectionCode, Topic } from "@/types/domain";
 import { computeSessionAccuracy } from "@/lib/analytics/engine";
-import { formatDateShort, formatSeconds, uid } from "@/lib/utils";
+import { formatDateShort, formatSeconds, isSafeHttpUrl, uid } from "@/lib/utils";
 
 export default function LearningTopicsPage() {
   const {
@@ -481,8 +481,26 @@ export default function LearningTopicsPage() {
                               <p className="font-medium">
                                 {formatDateShort(s.date)} | {s.totalQuestions} soal ({s.difficulty})
                               </p>
-                              <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                                {s.practiceMode} | {s.familiarity} {s.source ? `| ${s.source}` : ""}
+                              <p className="text-xs break-all" style={{ color: "var(--text-muted)" }}>
+                                {s.practiceMode} | {s.familiarity}
+                                {s.source ? (
+                                  <>
+                                    {" | "}
+                                    {isSafeHttpUrl(s.source) ? (
+                                      <a
+                                        href={s.source.trim()}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="underline"
+                                        style={{ color: "var(--link)" }}
+                                      >
+                                        {s.source.trim()}
+                                      </a>
+                                    ) : (
+                                      s.source
+                                    )}
+                                  </>
+                                ) : null}
                               </p>
                             </div>
                             <div className="text-right numeric-value">

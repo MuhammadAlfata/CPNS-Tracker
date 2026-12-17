@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
 import { useApp } from "@/components/providers/AppProvider";
 import {
   ConfirmDialog,
@@ -12,6 +12,7 @@ import {
   PillTabs,
   SectionTag,
 } from "@/components/ui/Primitives";
+import { QuestionSetIdInput, type QuestionSetSuggestion } from "@/components/ui/QuestionSetIdInput";
 import {
   ERROR_CATEGORY_LABELS,
   type DifficultyLevel,
@@ -23,7 +24,7 @@ import {
 } from "@/types/domain";
 import { manualPracticeSchema } from "@/lib/validation";
 import { computeSessionAccuracy } from "@/lib/analytics/engine";
-import { formatDateShort, formatSeconds, uid } from "@/lib/utils";
+import { formatDateShort, formatSeconds, isSafeHttpUrl, uid } from "@/lib/utils";
 
 function PracticeLogContent() {
   const searchParams = useSearchParams();
@@ -91,6 +92,44 @@ function PracticeLogContent() {
   }, [newParam, preTopicParam, db.topics, section]);
 
   const topicMap = useMemo(() => new Map(db.topics.map((t) => [t.id, t])), [db.topics]);
+
+  const topicQuestionSetSuggestions = useMemo<QuestionSetSuggestion[]>(() => {
+    if (!topicId) return [];
+    const map = new Map<string, { value: string; count: number }>();
+    for (const s of db.practiceSessions) {
+      if (s.topicId !== topicId) continue;
+      const trimmed = s.questionSetId.trim();
+      if (!trimmed) continue;
+      const key = trimmed.toLowerCase();
+      const existing = map.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        map.set(key, { value: trimmed, count: 1 });
+      }
+    }
+    return Array.from(map.values());
+  }, [db.practiceSessions, topicId]);
+
+  const sourceSuggestions = useMemo<QuestionSetSuggestion[]>(() => {
+    const map = new Map<string, { value: string; count: number; sameTopic: boolean }>();
+    for (const s of db.practiceSessions) {
+      const trimmed = s.source.trim();
+      if (!trimmed) continue;
+      const key = trimmed.toLowerCase();
+      const isSame = s.topicId === topicId;
+      const existing = map.get(key);
+      if (existing) {
+        existing.count += 1;
+        if (isSame) existing.sameTopic = true;
+      } else {
+        map.set(key, { value: trimmed, count: 1, sameTopic: isSame });
+      }
+    }
+    return Array.from(map.values())
+      .sort((a, b) => Number(b.sameTopic) - Number(a.sameTopic) || b.count - a.count)
+      .map(({ value, count }) => ({ value, count }));
+  }, [db.practiceSessions, topicId]);
 
   const filteredSessions = useMemo(
     () =>
@@ -345,8 +384,26 @@ function PracticeLogContent() {
                           <SectionTag section={s.section} />
                           <span className="font-medium">{topic?.name ?? s.topicId}</span>
                         </div>
-                        <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
-                          {s.source || "Sumber tidak diisi"}
+                        <p className="text-xs mt-0.5 break-all" style={{ color: "var(--text-muted)" }}>
+                          {s.source ? (
+                            isSafeHttpUrl(s.source) ? (
+                              <a
+                                href={s.source.trim()}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="underline inline-flex items-center gap-1"
+                                style={{ color: "var(--link)" }}
+                                title={s.source.trim()}
+                              >
+                                <span>{s.source.trim()}</span>
+                                <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
+                              </a>
+                            ) : (
+                              s.source
+                            )
+                          ) : (
+                            "Sumber tidak diisi"
+                          )}
                           {s.questionSetId ? ` | Paket: ${s.questionSetId}` : ""}
                           {s.timerMode ? ` | Timer: ${s.timerMode}` : ""}
                         </p>
@@ -653,13 +710,12 @@ function PracticeLogContent() {
                   <label htmlFor="prac-set" className="block text-xs font-medium mb-1.5">
                     ID paket soal
                   </label>
-                  <input
+                  <QuestionSetIdInput
                     id="prac-set"
-                    type="text"
                     value={questionSetId}
-                    onChange={(e) => setQuestionSetId(e.target.value)}
+                    onChange={setQuestionSetId}
+                    suggestions={topicQuestionSetSuggestions}
                     placeholder="Misal: Modul-01"
-                    className="input-control"
                   />
                 </div>
                 <div>
@@ -686,13 +742,15 @@ function PracticeLogContent() {
                 <label htmlFor="prac-source" className="block text-xs font-medium mb-1.5">
                   Sumber soal (buku, URL, atau platform)
                 </label>
-                <input
+                <QuestionSetIdInput
                   id="prac-source"
-                  type="text"
                   value={source}
-                  onChange={(e) => setSource(e.target.value)}
+                  onChange={setSource}
+                  suggestions={sourceSuggestions}
                   placeholder="Contoh: Buku SKD 2024 hal 45"
-                  className="input-control"
+                  toggleLabel="Tampilkan sumber soal sebelumnya"
+                  listboxLabel="Daftar sumber soal sebelumnya"
+                  dropdownWidthClass="w-full"
                 />
               </div>
 
