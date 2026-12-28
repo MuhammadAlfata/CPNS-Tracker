@@ -24,7 +24,7 @@ import {
 } from "@/types/domain";
 import { manualPracticeSchema } from "@/lib/validation";
 import { computeSessionAccuracy } from "@/lib/analytics/engine";
-import { formatDateShort, formatSeconds, isSafeHttpUrl, toLocalDateTimeInput, uid } from "@/lib/utils";
+import { formatDateShort, formatSeconds, groupTopicsByCategory, isSafeHttpUrl, toLocalDateTimeInput, uid } from "@/lib/utils";
 
 function PracticeLogContent() {
   const searchParams = useSearchParams();
@@ -62,6 +62,11 @@ function PracticeLogContent() {
   const sectionTopics = useMemo(
     () => db.topics.filter((t) => !t.archived && t.section === section),
     [db.topics, section]
+  );
+
+  const groupedSectionTopics = useMemo(
+    () => groupTopicsByCategory(sectionTopics),
+    [sectionTopics]
   );
 
   const newParam = searchParams.get("new");
@@ -552,10 +557,14 @@ function PracticeLogContent() {
                 className="input-control"
                 required
               >
-                {sectionTopics.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name} ({t.category})
-                  </option>
+                {groupedSectionTopics.map((group) => (
+                  <optgroup key={group.category} label={group.category}>
+                    {group.items.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
             </div>

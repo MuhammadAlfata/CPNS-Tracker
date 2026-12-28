@@ -38,7 +38,7 @@ import {
   type SectionCode,
   type TimerMode,
 } from "@/types/domain";
-import { formatDateShort, formatSeconds, uid } from "@/lib/utils";
+import { formatDateShort, formatSeconds, groupTopicsByCategory, uid } from "@/lib/utils";
 
 function SmartPracticeTimerContent() {
   const searchParams = useSearchParams();
@@ -111,6 +111,11 @@ function SmartPracticeTimerContent() {
   const sectionTopics = useMemo(
     () => db.topics.filter((t) => !t.archived && t.section === section),
     [db.topics, section]
+  );
+
+  const groupedSectionTopics = useMemo(
+    () => groupTopicsByCategory(sectionTopics),
+    [sectionTopics]
   );
 
   const preTopicParam = searchParams.get("topic");
@@ -1080,10 +1085,14 @@ function SmartPracticeTimerContent() {
                   }}
                   className="input-control"
                 >
-                  {sectionTopics.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name} ({t.category})
-                    </option>
+                  {groupedSectionTopics.map((group) => (
+                    <optgroup key={group.category} label={group.category}>
+                      {group.items.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </optgroup>
                   ))}
                 </select>
               </div>

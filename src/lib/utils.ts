@@ -68,3 +68,25 @@ export function toLocalDateTimeInput(input?: Date | string): string {
   const mm = String(d.getMinutes()).padStart(2, "0");
   return `${datePart}T${hh}:${mm}`;
 }
+
+export function groupTopicsByCategory<T extends { category: string; name: string }>(
+  topics: T[]
+): { category: string; items: T[] }[] {
+  const map = new Map<string, { category: string; items: T[] }>();
+  for (const t of topics) {
+    const label = t.category.trim() || "Lainnya";
+    const key = label.toLowerCase();
+    const existing = map.get(key);
+    if (existing) {
+      existing.items.push(t);
+    } else {
+      map.set(key, { category: label, items: [t] });
+    }
+  }
+  return Array.from(map.values())
+    .sort((a, b) => a.category.localeCompare(b.category, "id"))
+    .map((group) => ({
+      category: group.category,
+      items: [...group.items].sort((a, b) => a.name.localeCompare(b.name, "id")),
+    }));
+}
