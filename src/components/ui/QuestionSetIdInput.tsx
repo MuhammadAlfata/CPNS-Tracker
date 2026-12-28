@@ -17,6 +17,8 @@ export function QuestionSetIdInput({
   toggleLabel = "Tampilkan ID paket soal sebelumnya",
   listboxLabel = "Daftar saran sebelumnya",
   dropdownWidthClass = "min-w-full w-max max-w-[min(360px,85vw)]",
+  countUnit = "sesi",
+  required = false,
 }: {
   id: string;
   value: string;
@@ -26,6 +28,8 @@ export function QuestionSetIdInput({
   toggleLabel?: string;
   listboxLabel?: string;
   dropdownWidthClass?: string;
+  countUnit?: string;
+  required?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
@@ -109,6 +113,7 @@ export function QuestionSetIdInput({
           }}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
+          required={required}
           className="input-control"
           style={hasSuggestions ? { paddingRight: "42px" } : undefined}
         />
@@ -173,7 +178,7 @@ export function QuestionSetIdInput({
                       className="text-xs shrink-0 numeric-value"
                       style={{ color: "var(--text-muted)" }}
                     >
-                      {item.count} sesi
+                      {item.count} {countUnit}
                     </span>
                   </button>
                 </li>

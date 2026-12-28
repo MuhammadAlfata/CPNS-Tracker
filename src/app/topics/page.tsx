@@ -14,6 +14,7 @@ import {
   PillTabs,
   SectionTag,
 } from "@/components/ui/Primitives";
+import { QuestionSetIdInput, type QuestionSetSuggestion } from "@/components/ui/QuestionSetIdInput";
 import type { DifficultyLevel, LearningStatus, SectionCode, Topic } from "@/types/domain";
 import { computeSessionAccuracy } from "@/lib/analytics/engine";
 import { formatDateShort, formatSeconds, isSafeHttpUrl, uid } from "@/lib/utils";
@@ -53,6 +54,23 @@ export default function LearningTopicsPage() {
   }, [db.settings.timerPreferences.defaultQuestionTimeSec]);
 
   const activeTopics = useMemo(() => db.topics.filter((t) => !t.archived), [db.topics]);
+
+  const categorySuggestions = useMemo<QuestionSetSuggestion[]>(() => {
+    const map = new Map<string, { value: string; count: number }>();
+    for (const t of activeTopics) {
+      if (t.section !== newSection) continue;
+      const trimmed = t.category.trim();
+      if (!trimmed) continue;
+      const key = trimmed.toLowerCase();
+      const existing = map.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        map.set(key, { value: trimmed, count: 1 });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.value.localeCompare(b.value, "id"));
+  }, [activeTopics, newSection]);
 
   const filteredTopics = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -683,13 +701,15 @@ export default function LearningTopicsPage() {
               <label htmlFor="new-topic-category" className="block text-xs font-medium mb-1.5">
                 Kategori
               </label>
-              <input
+              <QuestionSetIdInput
                 id="new-topic-category"
-                type="text"
                 value={newCategory}
-                onChange={(e) => setNewCategory(e.target.value)}
+                onChange={setNewCategory}
+                suggestions={categorySuggestions}
                 placeholder="Contoh: Kemampuan numerik"
-                className="input-control"
+                toggleLabel="Tampilkan kategori yang sudah ada"
+                listboxLabel={`Daftar kategori ${newSection}`}
+                countUnit="topik"
                 required
               />
             </div>
