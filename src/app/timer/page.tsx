@@ -859,14 +859,37 @@ function SmartPracticeTimerContent() {
                   </tr>
                 </thead>
                 <tbody>
-                  {draftAttempts.map((att, idx) => (
+                  {draftAttempts.map((att, idx) => {
+                    const isFilled = isTkp
+                      ? att.earnedPoints !== null
+                      : att.answerOutcome !== "NOT_EVALUATED";
+                    return (
                     <tr
                       key={att.id}
-                      className="border-b last:border-b-0"
-                      style={{ borderColor: "var(--divider)" }}
+                      className="border-b last:border-b-0 transition-colors"
+                      style={{
+                        borderColor: "var(--divider)",
+                        backgroundColor: isFilled
+                          ? "color-mix(in srgb, var(--tint-positive) 45%, transparent)"
+                          : "transparent",
+                      }}
                     >
-                      <td className="py-2.5 pr-3 timer-digits font-medium">
-                        {String(att.questionNumber).padStart(2, "0")}
+                      <td className="py-2.5 pl-2 pr-3 timer-digits font-medium whitespace-nowrap">
+                        <span
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold"
+                          style={{
+                            backgroundColor: isFilled
+                              ? "var(--tint-positive)"
+                              : "var(--surface-nested)",
+                            color: isFilled
+                              ? "var(--status-positive)"
+                              : "var(--text-muted)",
+                          }}
+                          title={isFilled ? "Sudah dievaluasi" : "Belum dievaluasi"}
+                        >
+                          {isFilled ? <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> : null}
+                          <span>{String(att.questionNumber).padStart(2, "0")}</span>
+                        </span>
                       </td>
                       <td className="py-2.5 px-3 text-right numeric-value">
                         {Math.round(att.allocatedTimeMs / 1000)}d
@@ -944,7 +967,8 @@ function SmartPracticeTimerContent() {
                         </select>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
