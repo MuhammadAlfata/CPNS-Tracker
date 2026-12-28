@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Plus, RotateCcw, Search, Timer, Trash2 } from "lucide-react";
+import { Pencil, Plus, RotateCcw, Search, Timer, Trash2 } from "lucide-react";
 import { useApp } from "@/components/providers/AppProvider";
 import {
   ConfirmDialog,
@@ -26,6 +26,7 @@ export default function LearningTopicsPage() {
     updateTopic,
     deleteTopic,
     scheduleReviewsForTopic,
+    pushToast,
   } = useApp();
 
   const [sectionFilter, setSectionFilter] = useState<"ALL" | SectionCode>("ALL");
@@ -33,6 +34,7 @@ export default function LearningTopicsPage() {
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
   const [detailTab, setDetailTab] = useState<"OVERVIEW" | "HISTORY" | "MISTAKES" | "RETENTION">("OVERVIEW");
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [editingTopicId, setEditingTopicId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // New topic form state
@@ -89,7 +91,31 @@ export default function LearningTopicsPage() {
     handleLearningStatusChange(topic, next);
   };
 
-  const handleCreateTopic = (e: React.FormEvent) => {
+  const openNewTopicModal = () => {
+    setEditingTopicId(null);
+    setNewSection(sectionFilter === "ALL" ? "TIU" : sectionFilter);
+    setNewCategory("");
+    setNewName("");
+    setNewSubtopics("");
+    setNewTargetTime(db.settings.timerPreferences.defaultQuestionTimeSec);
+    setNewTargetDiff("MEDIUM");
+    setFormError(null);
+    setAddModalOpen(true);
+  };
+
+  const openEditTopicModal = (topic: Topic) => {
+    setEditingTopicId(topic.id);
+    setNewSection(topic.section);
+    setNewCategory(topic.category);
+    setNewName(topic.name);
+    setNewSubtopics(topic.subtopics.map((s) => s.name).join(", "));
+    setNewTargetTime(topic.targetTimeSec);
+    setNewTargetDiff(topic.targetDifficulty);
+    setFormError(null);
+    setAddModalOpen(true);
+  };
+
+  const handleSaveTopic = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCategory.trim() || !newName.trim()) {
       setFormError("Kategori dan nama topik wajib diisi.");
@@ -99,23 +125,52 @@ export default function LearningTopicsPage() {
       setFormError("Target waktu harus lebih dari 0 detik.");
       return;
     }
-    const subtopicsList = newSubtopics
+
+    const parsedNames = newSubtopics
       .split(",")
       .map((s) => s.trim())
-      .filter(Boolean)
-      .map((name) => ({ id: uid("sub"), name, completed: false }));
+      .filter(Boolean);
 
-    addTopic({
-      section: newSection,
-      category: newCategory.trim(),
-      name: newName.trim(),
-      subtopics: subtopicsList,
-      learningStatus: "NOT_STARTED",
-      completedAt: null,
-      targetTimeSec: newTargetTime,
-      targetDifficulty: newTargetDiff,
-      notes: "",
-    });
+    if (editingTopicId) {
+      updateTopic(editingTopicId, (prev) => {
+        const existingByName = new Map(
+          prev.subtopics.map((s) => [s.name.toLowerCase(), s])
+        );
+        const mergedSubtopics = parsedNames.map((name) => {
+          const existing = existingByName.get(name.toLowerCase());
+          return existing ? { ...existing, name } : { id: uid("sub"), name, completed: false };
+        });
+        return {
+          ...prev,
+          section: newSection,
+          category: newCategory.trim(),
+          name: newName.trim(),
+          subtopics: mergedSubtopics,
+          targetTimeSec: newTargetTime,
+          targetDifficulty: newTargetDiff,
+        };
+      });
+      pushToast(`Topik "${newName.trim()}" diperbarui.`, "positive");
+    } else {
+      const subtopicsList = parsedNames.map((name) => ({
+        id: uid("sub"),
+        name,
+        completed: false,
+      }));
+      addTopic({
+        section: newSection,
+        category: newCategory.trim(),
+        name: newName.trim(),
+        subtopics: subtopicsList,
+        learningStatus: "NOT_STARTED",
+        completedAt: null,
+        targetTimeSec: newTargetTime,
+        targetDifficulty: newTargetDiff,
+        notes: "",
+      });
+    }
+
+    setEditingTopicId(null);
     setNewCategory("");
     setNewName("");
     setNewSubtopics("");
@@ -138,7 +193,7 @@ export default function LearningTopicsPage() {
 
         <button
           type="button"
-          onClick={() => setAddModalOpen(true)}
+          onClick={openNewTopicModal}
           className="btn-primary inline-flex items-center gap-2 px-5 min-h-[44px] text-sm self-start md:self-auto"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
@@ -187,7 +242,8 @@ export default function LearningTopicsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari topik, kategori, subtopik..."
-            className="input-control pl-10"
+            className="input-control"
+            style={{ paddingLeft: "40px" }}
           />
         </div>
       </div>
@@ -300,6 +356,15 @@ export default function LearningTopicsPage() {
                             <Timer className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Latih</span>
                           </Link>
+                          <button
+                            type="button"
+                            onClick={() => openEditTopicModal(topic)}
+                            aria-label={`Edit topik ${topic.name}`}
+                            className="min-w-[38px] min-h-[38px] inline-flex items-center justify-center rounded-full border"
+                            style={{ borderColor: "var(--border-subtle)" }}
+                          >
+                            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(topic.id)}
@@ -576,15 +641,22 @@ export default function LearningTopicsPage() {
         </Modal>
       ) : null}
 
-      {/* Add Topic Modal */}
+      {/* Add / Edit Topic Modal */}
       <Modal
         open={addModalOpen}
-        onClose={() => setAddModalOpen(false)}
-        title="Tambah Topik Baru"
-        description="Tambahkan materi kustom ke taksonomi TWK, TIU, atau TKP."
+        onClose={() => {
+          setAddModalOpen(false);
+          setEditingTopicId(null);
+        }}
+        title={editingTopicId ? "Edit Topik" : "Tambah Topik Baru"}
+        description={
+          editingTopicId
+            ? "Perubahan nama atau detail topik otomatis tersinkronisasi ke Practice Log dan Analytics."
+            : "Tambahkan materi kustom ke taksonomi TWK, TIU, atau TKP."
+        }
         maxWidthClass="max-w-lg"
       >
-        <form onSubmit={handleCreateTopic} className="space-y-4">
+        <form onSubmit={handleSaveTopic} className="space-y-4">
           {formError ? (
             <p className="text-sm font-medium" style={{ color: "var(--status-negative)" }}>
               {formError}
