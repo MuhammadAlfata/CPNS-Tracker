@@ -266,13 +266,20 @@ export function completeCurrentQuestion(
   const current = state.attempts[state.currentIndex];
   if (!current) return state;
 
-  // Idempotency guard: if already completed in Question Timer mode, do not double-complete
+  const alreadyTimedOutOnCurrent =
+    state.mode === "QUESTION_TIMER" && current.completionReason === "TIMEOUT";
+
+  // Idempotency guard: prevent duplicate TIMEOUT or double-completion
   if (
     state.mode === "QUESTION_TIMER" &&
     current.completedAt !== null &&
     current.completionReason !== "UNATTEMPTED"
   ) {
-    return state;
+    // If the question already timed out (autoNext=false) and user now presses Next/Skip,
+    // advance to the next question while preserving TIMEOUT as the completionReason.
+    if (!alreadyTimedOutOnCurrent || reason === "TIMEOUT") {
+      return state;
+    }
   }
 
   const refNow = state.status === "PAUSED" && state.pausedAtMs !== null ? state.pausedAtMs : nowMs;
@@ -285,15 +292,17 @@ export function completeCurrentQuestion(
     state.mode === "QUESTION_TIMER" ? Math.max(0, state.questionTimeMs - elapsed) : 0;
 
   const attempts = [...state.attempts];
-  attempts[state.currentIndex] = {
-    ...current,
-    activeResponseTimeMs: elapsed,
-    remainingTimeMs: remaining,
-    completionReason: reason,
-    // Strictly keep answerOutcome as NOT_EVALUATED (PRD: timeout/next NEVER implies correctness)
-    answerOutcome: current.answerOutcome ?? "NOT_EVALUATED",
-    completedAt: new Date(nowMs).toISOString(),
-  };
+  if (!alreadyTimedOutOnCurrent) {
+    attempts[state.currentIndex] = {
+      ...current,
+      activeResponseTimeMs: elapsed,
+      remainingTimeMs: remaining,
+      completionReason: reason,
+      // Strictly keep answerOutcome as NOT_EVALUATED (PRD: timeout/next NEVER implies correctness)
+      answerOutcome: current.answerOutcome ?? "NOT_EVALUATED",
+      completedAt: new Date(nowMs).toISOString(),
+    };
+  }
 
   let seq = state.eventSequence + 1;
   const eventType =

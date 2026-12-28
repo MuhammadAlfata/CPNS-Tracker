@@ -78,6 +78,12 @@ describe("Smart Practice Timer Engine", () => {
     // Duplicate timeout race must be idempotent
     const afterRace = completeCurrentQuestion(state, "TIMEOUT", t0 + 61_000);
     expect(afterRace.events.length).toBe(state.events.length);
+
+    // Pressing Next after timeout (autoNext=false) must advance to Q2 while preserving Q1 TIMEOUT
+    const afterNext = completeCurrentQuestion(afterRace, "MANUAL_NEXT", t0 + 62_000);
+    expect(afterNext.currentIndex).toBe(1);
+    expect(afterNext.attempts[0].completionReason).toBe("TIMEOUT");
+    expect(afterNext.attempts[0].answerOutcome).toBe("NOT_EVALUATED");
   });
 
   it("preserves unattempted questions on early termination", () => {

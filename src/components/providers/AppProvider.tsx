@@ -110,27 +110,71 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-function playBeep(frequency: number, durationMs: number) {
-  if (typeof window === "undefined") return;
+let sharedAudioCtx: AudioContext | null = null;
+
+function getOrCreateAudioContext(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!sharedAudioCtx || sharedAudioCtx.state === "closed") {
+    sharedAudioCtx = new AudioCtx();
+  }
+  return sharedAudioCtx;
+}
+
+function unlockAudioContext() {
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.value = frequency;
-    gain.gain.value = 0.08;
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    setTimeout(() => {
-      osc.stop();
-      ctx.close().catch(() => undefined);
-    }, durationMs);
+    const ctx = getOrCreateAudioContext();
+    if (ctx && ctx.state === "suspended") {
+      ctx.resume().catch(() => undefined);
+    }
   } catch {
     // Ignore audio context restrictions
   }
+}
+
+function playToneSequence(notes: { freq: number; durationMs: number; delayMs: number }[]) {
+  try {
+    const ctx = getOrCreateAudioContext();
+    if (!ctx) return;
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => undefined);
+    }
+    const baseTime = ctx.currentTime;
+    for (const note of notes) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const start = baseTime + note.delayMs / 1000;
+      const end = start + note.durationMs / 1000;
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(note.freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(0.22, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, end);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(end + 0.02);
+    }
+  } catch {
+    // Ignore audio context restrictions
+  }
+}
+
+function playWarningSound() {
+  playToneSequence([
+    { freq: 880, durationMs: 110, delayMs: 0 },
+    { freq: 880, durationMs: 110, delayMs: 150 },
+  ]);
+}
+
+function playTimeoutSound() {
+  playToneSequence([
+    { freq: 520, durationMs: 160, delayMs: 0 },
+    { freq: 390, durationMs: 240, delayMs: 180 },
+  ]);
 }
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
@@ -442,15 +486,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         rem <= activeTimer.warningThresholdMs &&
         activeTimer.warningTriggeredForIndex !== activeTimer.currentIndex
       ) {
-        if (activeTimer.soundEnabled) playBeep(880, 120);
+        if (activeTimer.soundEnabled) playWarningSound();
         setActiveTimer((prev) =>
           prev ? { ...prev, warningTriggeredForIndex: prev.currentIndex } : prev
         );
       }
 
-      // Timeout handling
+      // Timeout handling (fire sound only once per question timeout)
       if (rem <= 0) {
-        if (activeTimer.soundEnabled) playBeep(440, 260);
+        const currentAttempt = activeTimer.attempts[activeTimer.currentIndex];
+        const alreadyTimedOut =
+          activeTimer.mode === "QUESTION_TIMER" &&
+          currentAttempt?.completionReason === "TIMEOUT";
+
+        if (!alreadyTimedOut && activeTimer.soundEnabled) {
+          playTimeoutSound();
+        }
         if (activeTimer.mode === "POMODORO") {
           setActiveTimer((prev) => {
             if (!prev) return prev;
@@ -798,6 +849,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Timer controls
   const startTimerSession = useCallback((initial: ActiveTimerState) => {
+    if (initial.soundEnabled) unlockAudioContext();
     setActiveTimer(initial);
     setTimerRemainingMs(getRemainingMs(initial, Date.now()));
   }, []);
@@ -807,6 +859,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const resumeActiveTimer = useCallback(() => {
+    unlockAudioContext();
     setActiveTimer((prev) => (prev ? resumeTimer(prev, Date.now()) : prev));
   }, []);
 

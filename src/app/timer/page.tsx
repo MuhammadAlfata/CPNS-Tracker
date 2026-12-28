@@ -10,12 +10,14 @@ import {
   Play,
   SkipForward,
   Square,
+  Trash2,
   Volume2,
   VolumeX,
 } from "lucide-react";
 import { useApp } from "@/components/providers/AppProvider";
 import {
   ConfirmDialog,
+  Modal,
   PillTabs,
   SectionTag,
 } from "@/components/ui/Primitives";
@@ -57,6 +59,7 @@ function SmartPracticeTimerContent() {
     discardActiveTimer,
     clearCompletedTimerBanner,
     savePracticeSession,
+    deletePracticeSession,
     updateSettings,
     pushToast,
   } = useApp();
@@ -96,6 +99,7 @@ function SmartPracticeTimerContent() {
 
   const [setupError, setSetupError] = useState<string | null>(null);
   const [confirmEndOpen, setConfirmEndOpen] = useState(false);
+  const [confirmDeleteSessionId, setConfirmDeleteSessionId] = useState<string | null>(null);
 
   // Evaluation state
   const [evaluatingSessionId, setEvaluatingSessionId] = useState<string | null>(null);
@@ -687,26 +691,56 @@ function SmartPracticeTimerContent() {
           </p>
         </div>
 
-        <ConfirmDialog
+        <Modal
           open={confirmEndOpen}
+          onClose={() => setConfirmEndOpen(false)}
           title="Akhiri sesi timer sekarang?"
-          message={
-            activeTimer.mode === "POMODORO"
+          maxWidthClass="max-w-md"
+        >
+          <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+            {activeTimer.mode === "POMODORO"
               ? "Sesi Pomodoro akan dihentikan tanpa menambah siklus baru."
-              : "Soal yang sudah dikerjakan tetap disimpan dan masuk ke halaman evaluasi. Soal yang belum dimulai tetap berstatus Unattempted."
-          }
-          confirmLabel="Akhiri sesi"
-          onCancel={() => setConfirmEndOpen(false)}
-          onConfirm={() => {
-            setConfirmEndOpen(false);
-            if (activeTimer.mode === "POMODORO") {
-              discardActiveTimer();
-            } else {
-              const committed = finishActiveTimerEarly();
-              if (committed) setEvaluatingSessionId(committed.id);
-            }
-          }}
-        />
+              : "Pilih apakah sesi ini ingin disimpan untuk dievaluasi (atau disimpan sebagai draft), atau dibuang tanpa disimpan ke riwayat latihan."}
+          </p>
+          <div className="mt-6 flex flex-wrap justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => setConfirmEndOpen(false)}
+              className="btn-secondary px-4 min-h-[44px] text-sm"
+            >
+              Lanjut timer
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmEndOpen(false);
+                discardActiveTimer();
+                pushToast("Sesi timer dibatalkan dan dihapus.", "info");
+              }}
+              className="px-4 min-h-[44px] text-sm font-medium rounded-full border"
+              style={{
+                backgroundColor: "var(--tint-negative)",
+                color: "var(--status-negative)",
+                borderColor: "var(--status-negative)",
+              }}
+            >
+              {activeTimer.mode === "POMODORO" ? "Hentikan sesi" : "Hapus sesi (buang)"}
+            </button>
+            {activeTimer.mode !== "POMODORO" ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmEndOpen(false);
+                  const committed = finishActiveTimerEarly();
+                  if (committed) setEvaluatingSessionId(committed.id);
+                }}
+                className="btn-primary px-5 min-h-[44px] text-sm"
+              >
+                Simpan & Evaluasi
+              </button>
+            ) : null}
+          </div>
+        </Modal>
       </div>
     );
   }
@@ -994,23 +1028,54 @@ function SmartPracticeTimerContent() {
             />
           </div>
 
-          <div className="flex flex-wrap justify-end gap-3 pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <button
               type="button"
-              onClick={() => handleSaveEvaluation(false)}
-              className="btn-secondary px-5 min-h-[44px] text-sm"
+              onClick={() => setConfirmDeleteSessionId(evaluatingSession.id)}
+              className="inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-full border text-sm font-medium"
+              style={{
+                borderColor: "var(--status-negative)",
+                color: "var(--status-negative)",
+              }}
             >
-              Simpan draft (evaluasi nanti)
+              <Trash2 className="w-4 h-4" aria-hidden="true" />
+              <span>Hapus sesi</span>
             </button>
-            <button
-              type="button"
-              onClick={() => handleSaveEvaluation(true)}
-              className="btn-primary px-6 min-h-[44px] text-sm"
-            >
-              Simpan evaluasi
-            </button>
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => handleSaveEvaluation(false)}
+                className="btn-secondary px-5 min-h-[44px] text-sm"
+              >
+                Simpan draft (evaluasi nanti)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSaveEvaluation(true)}
+                className="btn-primary px-6 min-h-[44px] text-sm"
+              >
+                Simpan evaluasi
+              </button>
+            </div>
           </div>
         </div>
+
+        <ConfirmDialog
+          open={Boolean(confirmDeleteSessionId)}
+          title="Hapus sesi timer ini?"
+          message="Sesi timer dan catatan waktunya akan dihapus permanen dari daftar draft maupun Practice Log."
+          confirmLabel="Ya, hapus sesi"
+          onCancel={() => setConfirmDeleteSessionId(null)}
+          onConfirm={() => {
+            if (confirmDeleteSessionId) {
+              deletePracticeSession(confirmDeleteSessionId);
+              if (evaluatingSessionId === confirmDeleteSessionId) {
+                setEvaluatingSessionId(null);
+              }
+            }
+            setConfirmDeleteSessionId(null);
+          }}
+        />
       </div>
     );
   }
@@ -1421,19 +1486,47 @@ function SmartPracticeTimerContent() {
                       {formatSeconds(s.durationSec)}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setEvaluatingSessionId(s.id)}
-                    className="btn-primary px-4 min-h-[40px] text-xs"
-                  >
-                    Evaluasi sekarang
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEvaluatingSessionId(s.id)}
+                      className="btn-primary px-4 min-h-[40px] text-xs"
+                    >
+                      Evaluasi sekarang
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteSessionId(s.id)}
+                      aria-label={`Hapus draft sesi ${topic?.name ?? s.topicId}`}
+                      className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-full border"
+                      style={{
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--status-negative)",
+                      }}
+                    >
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  </div>
                 </li>
               );
             })}
           </ul>
         </section>
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(confirmDeleteSessionId)}
+        title="Hapus draft sesi timer?"
+        message="Sesi timer yang belum dievaluasi ini akan dihapus permanen dari daftar draft maupun Practice Log."
+        confirmLabel="Ya, hapus"
+        onCancel={() => setConfirmDeleteSessionId(null)}
+        onConfirm={() => {
+          if (confirmDeleteSessionId) {
+            deletePracticeSession(confirmDeleteSessionId);
+          }
+          setConfirmDeleteSessionId(null);
+        }}
+      />
     </div>
   );
 }
