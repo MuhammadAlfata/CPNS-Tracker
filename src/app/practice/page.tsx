@@ -24,7 +24,18 @@ import {
 } from "@/types/domain";
 import { manualPracticeSchema } from "@/lib/validation";
 import { computeSessionAccuracy } from "@/lib/analytics/engine";
-import { formatDateShort, formatSeconds, formatTimeShort, groupTopicsByCategory, isSafeHttpUrl, toLocalDateTimeInput, uid } from "@/lib/utils";
+import {
+  formatDateShort,
+  formatSeconds,
+  formatTimeShort,
+  getTopicDisplayName,
+  groupTopicsByCategory,
+  isMixedTopicId,
+  isSafeHttpUrl,
+  MIXED_TOPIC_IDS,
+  toLocalDateTimeInput,
+  uid,
+} from "@/lib/utils";
 
 function PracticeLogContent() {
   const searchParams = useSearchParams();
@@ -90,6 +101,9 @@ function PracticeLogContent() {
 
     appliedPreTopicRef.current = null;
     setTopicId((prev) => {
+      if (prev && isMixedTopicId(prev)) {
+        return MIXED_TOPIC_IDS[section];
+      }
       if (prev && db.topics.some((t) => !t.archived && t.id === prev && t.section === section)) {
         return prev;
       }
@@ -391,7 +405,9 @@ function PracticeLogContent() {
                       <td className="py-3.5 px-3">
                         <div className="flex items-center gap-2">
                           <SectionTag section={s.section} />
-                          <span className="font-medium">{topic?.name ?? s.topicId}</span>
+                          <span className="font-medium">
+                            {getTopicDisplayName(s.topicId, topicMap, s.section)}
+                          </span>
                         </div>
                         <p className="text-xs mt-0.5 break-all" style={{ color: "var(--text-muted)" }}>
                           {s.source ? (
@@ -560,6 +576,11 @@ function PracticeLogContent() {
                 className="input-control"
                 required
               >
+                <optgroup label="Drilling Campuran">
+                  <option value={MIXED_TOPIC_IDS[section]}>
+                    Campuran / Random ({section})
+                  </option>
+                </optgroup>
                 {groupedSectionTopics.map((group) => (
                   <optgroup key={group.category} label={group.category}>
                     {group.items.map((t) => (

@@ -101,3 +101,32 @@ export function groupTopicsByCategory<T extends { category: string; name: string
       items: [...group.items].sort((a, b) => a.name.localeCompare(b.name, "id")),
     }));
 }
+
+export const MIXED_TOPIC_IDS = {
+  TWK: "__mixed_TWK__",
+  TIU: "__mixed_TIU__",
+  TKP: "__mixed_TKP__",
+} as const;
+
+export function isMixedTopicId(topicId: string | null | undefined): boolean {
+  if (!topicId) return false;
+  return (
+    topicId === MIXED_TOPIC_IDS.TWK ||
+    topicId === MIXED_TOPIC_IDS.TIU ||
+    topicId === MIXED_TOPIC_IDS.TKP
+  );
+}
+
+export function getTopicDisplayName(
+  topicId: string,
+  topicMap: Map<string, { name: string }>,
+  section?: "TWK" | "TIU" | "TKP"
+): string {
+  if (topicId === MIXED_TOPIC_IDS.TWK) return "Campuran / Random (TWK)";
+  if (topicId === MIXED_TOPIC_IDS.TIU) return "Campuran / Random (TIU)";
+  if (topicId === MIXED_TOPIC_IDS.TKP) return "Campuran / Random (TKP)";
+  const found = topicMap.get(topicId);
+  if (found) return found.name;
+  if (isMixedTopicId(topicId) && section) return `Campuran / Random (${section})`;
+  return topicId;
+}

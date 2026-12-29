@@ -20,7 +20,7 @@ import {
   SectionTag,
 } from "@/components/ui/Primitives";
 import { computeSessionAccuracy } from "@/lib/analytics/engine";
-import { formatDateShort, formatSeconds, toLocalDateInput } from "@/lib/utils";
+import { formatDateShort, formatSeconds, getTopicDisplayName, toLocalDateInput } from "@/lib/utils";
 import type { SectionCode } from "@/types/domain";
 
 export default function DashboardPage() {
@@ -485,7 +485,7 @@ export default function DashboardPage() {
                             <div className="flex items-center gap-2">
                               <SectionTag section={s.section} />
                               <span className="font-medium truncate max-w-[180px]">
-                                {topic?.name ?? s.topicId}
+                                {getTopicDisplayName(s.topicId, topicMap, s.section)}
                               </span>
                             </div>
                           </td>

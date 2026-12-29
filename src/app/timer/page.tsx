@@ -40,7 +40,15 @@ import {
   type SectionCode,
   type TimerMode,
 } from "@/types/domain";
-import { formatDateShort, formatSeconds, groupTopicsByCategory, uid } from "@/lib/utils";
+import {
+  formatDateShort,
+  formatSeconds,
+  getTopicDisplayName,
+  groupTopicsByCategory,
+  isMixedTopicId,
+  MIXED_TOPIC_IDS,
+  uid,
+} from "@/lib/utils";
 
 function SmartPracticeTimerContent() {
   const searchParams = useSearchParams();
@@ -155,6 +163,9 @@ function SmartPracticeTimerContent() {
 
     appliedPreTopicRef.current = null;
     setTopicId((prev) => {
+      if (prev && isMixedTopicId(prev)) {
+        return MIXED_TOPIC_IDS[section];
+      }
       if (prev && db.topics.some((t) => !t.archived && t.id === prev && t.section === section)) {
         return prev;
       }
@@ -263,13 +274,16 @@ function SmartPracticeTimerContent() {
 
     const topic = db.topics.find((t) => t.id === topicId);
     const totalQ = mode === "EXAM_SIMULATION" ? examQuestions : questionCount;
+    const resolvedTopicName = isMixedTopicId(topicId)
+      ? `Campuran / Random (${section})`
+      : topic?.name ?? (mode === "EXAM_SIMULATION" ? "Simulasi SKD" : "Sesi Fokus");
 
     const initial = createQuestionTimerState({
       sessionId: uid("tsess"),
       mode,
       section: mode === "POMODORO" ? section : section,
-      topicId: topic?.id ?? null,
-      topicName: topic?.name ?? (mode === "EXAM_SIMULATION" ? "Simulasi SKD" : "Sesi Fokus"),
+      topicId: isMixedTopicId(topicId) ? topicId : topic?.id ?? null,
+      topicName: resolvedTopicName,
       difficulty,
       familiarity,
       source: source.trim(),
@@ -765,7 +779,7 @@ function SmartPracticeTimerContent() {
           <div>
             <p className="eyebrow">POST-SESSION EVALUATION</p>
             <h1 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight">
-              Evaluasi Hasil: {topic?.name ?? evaluatingSession.topicId}
+              Evaluasi Hasil: {getTopicDisplayName(evaluatingSession.topicId, topicMap, evaluatingSession.section)}
             </h1>
             <p className="mt-1 text-sm" style={{ color: "var(--text-secondary)" }}>
               Status waktu (Manual Next / Timeout) disimpan terpisah dari kebenaran jawaban. Semua soal dimulai sebagai Not Evaluated.
@@ -1172,6 +1186,10 @@ function SmartPracticeTimerContent() {
                   onChange={(e) => {
                     const nextSec = e.target.value as SectionCode;
                     setSection(nextSec);
+                    if (isMixedTopicId(topicId)) {
+                      setTopicId(MIXED_TOPIC_IDS[nextSec]);
+                      return;
+                    }
                     const firstInSection = db.topics.find(
                       (t) => !t.archived && t.section === nextSec
                     );
@@ -1196,6 +1214,11 @@ function SmartPracticeTimerContent() {
                   }}
                   className="input-control"
                 >
+                  <optgroup label="Drilling Campuran">
+                    <option value={MIXED_TOPIC_IDS[section]}>
+                      Campuran / Random ({section})
+                    </option>
+                  </optgroup>
                   {groupedSectionTopics.map((group) => (
                     <optgroup key={group.category} label={group.category}>
                       {group.items.map((t) => (
@@ -1525,7 +1548,9 @@ function SmartPracticeTimerContent() {
                   <div>
                     <div className="flex items-center gap-2">
                       <SectionTag section={s.section} />
-                      <span className="font-medium text-sm">{topic?.name ?? s.topicId}</span>
+                      <span className="font-medium text-sm">
+                        {getTopicDisplayName(s.topicId, topicMap, s.section)}
+                      </span>
                     </div>
                     <p className="mt-1 text-xs numeric-value" style={{ color: "var(--text-muted)" }}>
                       {formatDateShort(s.date)} | {s.attemptedQuestions}/{s.totalQuestions} soal |{" "}
