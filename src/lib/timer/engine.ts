@@ -177,12 +177,12 @@ export function getRemainingMs(state: ActiveTimerState, nowMs = Date.now()): num
 export function getCurrentQuestionElapsedMs(state: ActiveTimerState, nowMs = Date.now()): number {
   const refNow = state.status === "PAUSED" && state.pausedAtMs !== null ? state.pausedAtMs : nowMs;
   if (state.questionStartedAtMs === null) return 0;
-  const currentAttempt = state.attempts[state.currentIndex];
-  const base = currentAttempt?.activeResponseTimeMs ?? 0;
   const delta = Math.max(0, refNow - state.questionStartedAtMs);
   if (state.mode === "QUESTION_TIMER") {
-    return Math.min(state.questionTimeMs, base + delta);
+    return delta;
   }
+  const currentAttempt = state.attempts[state.currentIndex];
+  const base = currentAttempt?.activeResponseTimeMs ?? 0;
   return base + delta;
 }
 
@@ -292,7 +292,15 @@ export function completeCurrentQuestion(
     state.mode === "QUESTION_TIMER" ? Math.max(0, state.questionTimeMs - elapsed) : 0;
 
   const attempts = [...state.attempts];
-  if (!alreadyTimedOutOnCurrent) {
+  if (alreadyTimedOutOnCurrent) {
+    // Preserve TIMEOUT reason, but record the true elapsed time including overtime
+    attempts[state.currentIndex] = {
+      ...current,
+      activeResponseTimeMs: Math.max(current.activeResponseTimeMs, elapsed),
+      remainingTimeMs: 0,
+      completedAt: new Date(nowMs).toISOString(),
+    };
+  } else {
     attempts[state.currentIndex] = {
       ...current,
       activeResponseTimeMs: elapsed,
@@ -441,12 +449,17 @@ export function endSessionEarly(state: ActiveTimerState, nowMs = Date.now()): Ac
   const attempts = [...state.attempts];
   const current = attempts[state.currentIndex];
 
-  if (current && current.completedAt === null && current.startedAt !== null) {
+  if (
+    current &&
+    current.startedAt !== null &&
+    (current.completedAt === null || current.completionReason === "TIMEOUT")
+  ) {
     const elapsed = getCurrentQuestionElapsedMs(state, refNow);
     attempts[state.currentIndex] = {
       ...current,
-      activeResponseTimeMs: elapsed,
-      completionReason: "SESSION_END",
+      activeResponseTimeMs: Math.max(current.activeResponseTimeMs, elapsed),
+      completionReason:
+        current.completionReason === "TIMEOUT" ? "TIMEOUT" : "SESSION_END",
       completedAt: new Date(nowMs).toISOString(),
     };
   }

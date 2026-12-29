@@ -423,7 +423,10 @@ function SmartPracticeTimerContent() {
     const skippedCount = activeTimer.attempts.filter(
       (a) => a.completionReason === "MANUAL_SKIP"
     ).length;
-    const currentElapsedSec = Math.round(getCurrentQuestionElapsedMs(activeTimer) / 1000);
+    const currentElapsedMs = getCurrentQuestionElapsedMs(activeTimer);
+    const currentElapsedSec = Math.round(currentElapsedMs / 1000);
+    const overtimeMs =
+      isTimedOutWait ? Math.max(0, currentElapsedMs - activeTimer.questionTimeMs) : 0;
 
     return (
       <div className="max-w-3xl mx-auto">
@@ -574,13 +577,15 @@ function SmartPracticeTimerContent() {
                         : "var(--text-primary)",
                   }}
                 >
-                  {formatMsAsClock(timerRemainingMs)}
+                  {isTimedOutWait && overtimeMs > 0
+                    ? `+${formatMsAsClock(overtimeMs)}`
+                    : formatMsAsClock(timerRemainingMs)}
                 </span>
                 <span className="eyebrow mt-2">
                   {activeTimer.status === "PAUSED"
                     ? "SESI DIJEDA"
                     : isTimedOutWait
-                      ? "WAKTU HABIS"
+                      ? "LEWAT ALOKASI"
                       : isWarning
                         ? "PERINGATAN WAKTU"
                         : activeTimer.mode === "POMODORO"
@@ -894,8 +899,25 @@ function SmartPracticeTimerContent() {
                       <td className="py-2.5 px-3 text-right numeric-value">
                         {Math.round(att.allocatedTimeMs / 1000)}d
                       </td>
-                      <td className="py-2.5 px-3 text-right numeric-value">
-                        {Math.round(att.activeResponseTimeMs / 1000)}d
+                      <td className="py-2.5 px-3 text-right numeric-value whitespace-nowrap">
+                        {(() => {
+                          const activeSec = Math.round(att.activeResponseTimeMs / 1000);
+                          const allocSec = Math.round(att.allocatedTimeMs / 1000);
+                          const overtimeSec = Math.max(0, activeSec - allocSec);
+                          return (
+                            <>
+                              <span>{activeSec}d</span>
+                              {overtimeSec > 0 ? (
+                                <span
+                                  className="ml-1 text-xs font-medium"
+                                  style={{ color: "var(--status-caution)" }}
+                                >
+                                  (+{overtimeSec}d)
+                                </span>
+                              ) : null}
+                            </>
+                          );
+                        })()}
                       </td>
                       <td className="py-2.5 px-3 text-xs" style={{ color: "var(--text-secondary)" }}>
                         {att.completionReason}

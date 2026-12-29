@@ -20,6 +20,17 @@ export function formatDateShort(iso: string | null): string {
   }).format(d);
 }
 
+export function formatTimeShort(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(d);
+}
+
 export function formatSeconds(sec: number | null): string {
   if (sec === null || Number.isNaN(sec)) return "Tidak tercatat";
   if (sec < 60) return `${Math.round(sec)}d`;

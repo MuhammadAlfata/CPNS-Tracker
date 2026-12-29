@@ -24,7 +24,7 @@ import {
 } from "@/types/domain";
 import { manualPracticeSchema } from "@/lib/validation";
 import { computeSessionAccuracy } from "@/lib/analytics/engine";
-import { formatDateShort, formatSeconds, groupTopicsByCategory, isSafeHttpUrl, toLocalDateTimeInput, uid } from "@/lib/utils";
+import { formatDateShort, formatSeconds, formatTimeShort, groupTopicsByCategory, isSafeHttpUrl, toLocalDateTimeInput, uid } from "@/lib/utils";
 
 function PracticeLogContent() {
   const searchParams = useSearchParams();
@@ -383,7 +383,10 @@ function PracticeLogContent() {
                       style={{ borderColor: "var(--divider)" }}
                     >
                       <td className="py-3.5 pl-5 pr-3 whitespace-nowrap numeric-value">
-                        {formatDateShort(s.date)}
+                        <span className="block">{formatDateShort(s.date)}</span>
+                        <span className="block text-xs" style={{ color: "var(--text-muted)" }}>
+                          {formatTimeShort(s.date)}
+                        </span>
                       </td>
                       <td className="py-3.5 px-3">
                         <div className="flex items-center gap-2">

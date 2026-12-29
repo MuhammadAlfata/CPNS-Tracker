@@ -304,7 +304,10 @@ export function computeTopicAnalytics(
   const allAttempts = eligibleSessions.flatMap((s) => s.attempts);
   const startedAttempts = allAttempts.filter((a) => a.completionReason !== "UNATTEMPTED");
   const timedNonTimeoutAttempts = startedAttempts.filter(
-    (a) => a.activeResponseTimeMs > 0 && a.completionReason !== "TIMEOUT" && !a.suspendedFlag
+    (a) =>
+      a.activeResponseTimeMs > 0 &&
+      !a.suspendedFlag &&
+      (a.completionReason !== "TIMEOUT" || a.activeResponseTimeMs > a.allocatedTimeMs)
   );
   const medianResponseTimeSec = computeMedian(
     timedNonTimeoutAttempts.map((a) => a.activeResponseTimeMs / 1000)
